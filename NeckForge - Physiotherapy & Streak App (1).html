@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NeckForge — Daily Physio & Streak Pusher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#0b0d10',
+              900: '#12151c',
+              850: '#181c25',
+              800: '#1f2430',
+              700: '#2b3242',
+            },
+            ember: {
+              400: '#ff9e44',
+              500: '#ff6b1a',
+              600: '#e8480c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: #0b0d10;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Blazing Fire Animation */
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-1deg); filter: drop-shadow(0 0 22px rgba(255, 107, 26, 0.85)); }
+      25% { transform: scale(1.06, 0.96) rotate(1.5deg); filter: drop-shadow(0 0 34px rgba(255, 179, 0, 0.95)); }
+      50% { transform: scale(0.97, 1.07) rotate(-1.5deg); filter: drop-shadow(0 0 28px rgba(232, 72, 12, 0.9)); }
+      75% { transform: scale(1.04, 0.98) rotate(1deg); filter: drop-shadow(0 0 38px rgba(255, 140, 26, 1)); }
+    }
+    .animate-flame {
+      animation: flameFlicker 1.4s infinite ease-in-out;
+      transform-origin: bottom center;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.55; transform: scale(0.95); }
+      50% { opacity: 0.95; transform: scale(1.08); }
+    }
+    .animate-glow {
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+
+    @keyframes slideDownBanner {
+      0% { transform: translateY(-130%) scale(0.95); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .notification-slide-in {
+      animation: slideDownBanner 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes shakeUrgent {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shakeUrgent 0.45s ease-in-out;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0b0d10; }
+    ::-webkit-scrollbar-thumb { background: #2b3242; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start bg-surface-950 text-gray-100">
+
+  <!-- Android Floating Push Notification Banner (Duolingo / Matiks style) -->
+  <div id="pushBannerContainer" class="fixed top-3 left-0 right-0 z-50 px-3 flex justify-center pointer-events-none">
+    <div id="pushBanner" class="hidden pointer-events-auto w-full max-w-md bg-[#20232a]/95 backdrop-blur-md border border-white/10 rounded-3xl p-4 shadow-2xl shadow-black/80 cursor-pointer" onclick="handleBannerAction()">
+      <div class="flex items-start gap-3.5">
+        <!-- Mascot / App Icon -->
+        <div id="bannerAvatar" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center shrink-0 shadow-lg text-xl">
+          🔥
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span id="bannerAppMeta" class="text-xs font-medium text-gray-400 truncate">NeckForge • now</span>
+            <button onclick="event.stopPropagation(); dismissPushBanner()" class="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-gray-300 text-xs hover:bg-white/20">✕</button>
+          </div>
+          <p id="bannerTitle" class="text-sm font-bold text-white mt-0.5 leading-snug">👀👀👀👀👀👀👀👀</p>
+          <p id="bannerBody" class="text-xs text-gray-300 mt-0.5 leading-relaxed">Your cervical spine is stiffening up. Do your 5-min routine now.</p>
+          <!-- Matiks-style big ticking countdown inside notification -->
+          <div id="bannerCountdownRow" class="mt-2 flex items-center justify-between">
+            <span id="bannerBigTimer" class="font-mono text-2xl font-extrabold tracking-tight text-amber-400">02:24:19</span>
+            <span class="text-xs font-semibold text-ember-400 bg-ember-500/15 px-2.5 py-1 rounded-full">Save my streak →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Mobile App Shell -->
+  <div class="w-full max-w-md min-h-screen flex flex-col bg-surface-950 relative pb-24">
+
+    <!-- Top Android Status / App Header -->
+    <header class="sticky top-0 z-30 bg-surface-950/90 backdrop-blur-md border-b border-white/5 px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-ember-600 to-amber-400 flex items-center justify-center shadow-md shadow-ember-600/30">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13.5 2C13.5 2 15 5.5 12.5 8.5C11.2 10.1 9.5 10.8 9.5 13C9.5 14.7 10.8 16 12.5 16C14.2 16 15.5 14.7 15.5 13C15.5 12.2 15.2 11.5 14.8 10.9C17.2 12 19 14.5 19 17.5C19 21.1 16.1 24 12.5 24C8.9 24 6 21.1 6 17.5C6 13.5 9.2 10.6 11.2 7.5C12.7 5.2 13.5 2 13.5 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-none">NeckForge</h1>
+          <span class="text-[11px] font-medium text-gray-400">Physio & Streak Guard</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Install App Button -->
+        <button onclick="openInstallModal()" title="Install on Android Home Screen" class="px-2.5 py-2 rounded-xl bg-surface-850 border border-white/10 text-xs font-bold text-amber-400 hover:bg-surface-800 active:scale-95 transition flex items-center gap-1">
+          <span>📲</span>
+          <span class="hidden sm:inline">Install</span>
+        </button>
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" onclick="toggleAudio()" title="Toggle Voice & Beep Cues" class="p-2.5 rounded-xl bg-surface-850 border border-white/5 text-gray-300 hover:text-white active:scale-95 transition">
+          <span id="soundIcon">🔊</span>
+        </button>
+        <!-- Streak Pill -->
+        <button onclick="triggerFireCelebration(false)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-ember-600/20 to-amber-500/20 border border-ember-500/40 active:scale-95 transition">
+          <span class="text-base">🔥</span>
+          <span id="headerStreakCount" class="font-mono font-extrabold text-sm text-amber-400">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: TODAY DASHBOARD -->
+    <main id="tab-today" class="flex-1 px-4 pt-4 space-y-4">
+
+      <!-- Streak Hero Card -->
+      <section id="streakHeroCard" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-surface-850 via-surface-900 to-surface-950 border border-white/10 p-5 shadow-xl">
+        <!-- Background ambient fire glow -->
+        <div id="heroGlow" class="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-ember-500/20 blur-3xl pointer-events-none animate-glow"></div>
+
+        <div class="flex items-center justify-between relative z-10">
+          <div>
+            <div id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
+              <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+              <span id="statusBadgeText">STREAK AT RISK</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="mainStreakNumber" class="text-5xl font-black tracking-tight text-white">0</span>
+              <span class="text-sm font-bold uppercase tracking-wider text-amber-400">Day Streak</span>
+            </div>
+            <p id="streakSubtext" class="text-xs text-gray-400 mt-1">Don't let your neck stiffness win tonight.</p>
+          </div>
+
+          <!-- Animated Fire Emblem -->
+          <div onclick="triggerFireCelebration(false)" class="relative w-20 h-20 flex items-center justify-center cursor-pointer active:scale-90 transition" title="Tap to preview streak flame">
+            <div class="absolute inset-0 bg-ember-500/25 rounded-full blur-xl animate-glow"></div>
+            <svg id="heroFlameSvg" class="w-16 h-16 animate-flame" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="flameOuter" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFD166"/>
+                  <stop offset="45%" stop-color="#FF6B1A"/>
+                  <stop offset="100%" stop-color="#D9260B"/>
+                </linearGradient>
+                <linearGradient id="flameInner" x1="32" y1="22" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF3B0"/>
+                  <stop offset="100%" stop-color="#FF9E00"/>
+                </linearGradient>
+              </defs>
+              <path d="M34.5 4C34.5 4 38.5 13.5 31.5 21.5C27.8 25.7 22.5 27.8 22.5 34.5C22.5 39.2 26.2 43 31 43C35.8 43 39.5 39.2 39.5 34.5C39.5 32.1 38.6 30.1 37.4 28.4C44.5 31.5 50 38.5 50 47C50 56.4 42.4 62 32 62C21.6 62 14 55.2 14 45.5C14 34.5 22.8 26.8 28.2 18.5C32.2 12.4 34.5 4 34.5 4Z" fill="url(#flameOuter)"/>
+              <path d="M32 25C32 25 36.5 31.5 36.5 38.5C36.5 43.8 33.8 48 31.5 48C29.2 48 26.5 44.2 26.5 39.5C26.5 34.5 32 25 32 25Z" fill="url(#flameInner)"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Countdown Urgency Box (Matiks-inspired) -->
+        <div id="urgencyCountdownBox" class="mt-4 pt-3.5 border-t border-white/10 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-gray-400 block">Time left before streak dies</span>
+            <span id="midnightCountdown" class="font-mono text-2xl font-extrabold text-amber-400 tracking-tight">02:24:19</span>
+          </div>
+          <button onclick="showRandomGuiltBanner()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 active:scale-95 transition">
+            👀 Test Nag
+          </button>
+        </div>
+
+        <!-- Weekly Streak Dots -->
+        <div class="mt-4 grid grid-cols-7 gap-1.5 text-center" id="weekStreakGrid">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Primary Start Workout CTA -->
+      <button onclick="startWorkout()" class="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-ember-600 via-ember-500 to-amber-500 text-white font-extrabold text-base shadow-lg shadow-ember-600/35 flex items-center justify-between active:scale-[0.98] transition">
+        <div class="flex items-center gap-3 text-left">
+          <div class="w-11 h-11 rounded-2xl bg-black/20 flex items-center justify-center text-2xl">
+            ⚡
+          </div>
+          <div>
+            <div class="text-base font-black tracking-tight">START TODAY'S ROUTINE</div>
+            <div id="routineSummaryMeta" class="text-xs font-medium text-white/90">11 Exercises • ~10 mins • Physio, TheraBand & Push-Ups</div>
+          </div>
+        </div>
+        <span class="text-xl font-black bg-white/20 w-9 h-9 rounded-full flex items-center justify-center">▶</span>
+      </button>
+
+      <!-- Quick Equipment Mode Toggle on Today Dashboard -->
+      <div class="rounded-2xl bg-surface-850 border border-white/10 p-1.5 grid grid-cols-3 gap-1.5">
+        <button onclick="setRoutineEquipmentFilter('all')" data-eq-filter="all" class="eq-filter-btn py-2 rounded-xl text-xs font-extrabold bg-ember-500 text-white transition">
+          🔥 Full Routine
+        </button>
+        <button onclick="setRoutineEquipmentFilter('none')" data-eq-filter="none" class="eq-filter-btn py-2 rounded-xl text-xs font-bold text-gray-300 hover:bg-white/5 transition">
+          🙌 No Equipment
+        </button>
+        <button onclick="setRoutineEquipmentFilter('theraband')" data-eq-filter="theraband" class="eq-filter-btn py-2 rounded-xl text-xs font-bold text-gray-300 hover:bg-white/5 transition">
+          🎗️ TheraBand
+        </button>
+      </div>
+
+      <!-- Today's Routine Preview List -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 id="todayPlanHeading" class="text-sm font-bold uppercase tracking-wider text-gray-400">Today's Physio & Strength Plan</h2>
+          <button onclick="switchTab('exercises')" class="text-xs font-semibold text-ember-400 hover:underline">Edit Plan</button>
+        </div>
+        <div id="todayExerciseList" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- TAB 2: EXERCISES & CUSTOMIZER -->
+    <main id="tab-exercises" class="hidden flex-1 px-4 pt-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Exercise Library</h2>
+          <p class="text-xs text-gray-400">Physio neck relief, TheraBand & bodyweight strength</p>
+        </div>
+        <button onclick="openAddExerciseModal()" class="px-3.5 py-2 rounded-2xl bg-ember-500 text-white text-xs font-bold shadow-md shadow-ember-600/30 active:scale-95 transition">
+          + Add Custom
+        </button>
+      </div>
+
+      <!-- Equipment Filter Row -->
+      <div class="flex gap-2 overflow-x-auto pb-0.5">
+        <button onclick="filterLibraryEquipment('all')" data-lib-eq="all" class="lib-eq-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-surface-950">All Gear</button>
+        <button onclick="filterLibraryEquipment('theraband')" data-lib-eq="theraband" class="lib-eq-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-purple-300 border border-purple-500/30">🎗️ TheraBand Only</button>
+        <button onclick="filterLibraryEquipment('none')" data-lib-eq="none" class="lib-eq-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-gray-300 border border-white/10">🙌 No Equipment</button>
+      </div>
+
+      <!-- Movement Type Filter Chips -->
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button onclick="filterExercises('all')" data-filter="all" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ember-500 text-white">All Types</button>
+        <button onclick="filterExercises('hold')" data-filter="hold" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-gray-300 border border-white/10">⏱ Holds</button>
+        <button onclick="filterExercises('stretch')" data-filter="stretch" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-gray-300 border border-white/10">🧘 Stretches</button>
+        <button onclick="filterExercises('reps')" data-filter="reps" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-gray-300 border border-white/10">💪 Reps / Pulls</button>
+      </div>
+
+      <div id="libraryExerciseList" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="pt-2">
+        <button onclick="resetDefaultExercises()" class="w-full py-2.5 rounded-2xl bg-surface-850 border border-white/10 text-xs font-semibold text-gray-400 hover:text-white transition">
+          Reset to Default Physio + TheraBand Routine
+        </button>
+      </div>
+    </main>
+
+    <!-- TAB 3: NAG REMINDERS & ANDROID INSTALL -->
+    <main id="tab-reminders" class="hidden flex-1 px-4 pt-4 space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-white">Relentless Nag Engine</h2>
+        <p class="text-xs text-gray-400">Duolingo & Matiks-style guilt trips until you finish today's session</p>
+      </div>
+
+      <!-- Nag Mode Master Switch -->
+      <div class="rounded-3xl bg-surface-850 border border-white/10 p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-2xl">
+              👀
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Aggressive Nag Mode</h3>
+              <p class="text-xs text-gray-400">Pushes escalating alerts if unfinished</p>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="nagModeToggle" class="sr-only peer" checked onchange="toggleNagMode(this.checked)">
+            <div class="w-12 h-7 bg-surface-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ember-500"></div>
+          </label>
+        </div>
+
+        <!-- Nag Frequency Selector -->
+        <div class="pt-3 border-t border-white/5">
+          <label class="text-xs font-semibold text-gray-400 block mb-2">Nag Frequency (while app is open / backgrounded)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setNagInterval(15)" data-nag-sec="15" class="nag-freq-btn py-2 rounded-xl text-xs font-bold bg-ember-500 text-white">Every 15s (Demo)</button>
+            <button onclick="setNagInterval(60)" data-nag-sec="60" class="nag-freq-btn py-2 rounded-xl text-xs font-bold bg-surface-900 text-gray-300 border border-white/10">Every 1m</button>
+            <button onclick="setNagInterval(300)" data-nag-sec="300" class="nag-freq-btn py-2 rounded-xl text-xs font-bold bg-surface-900 text-gray-300 border border-white/10">Every 5m</button>
+          </div>
+        </div>
+
+        <!-- System Notification Permission + Instant Test -->
+        <div class="pt-3 border-t border-white/5 space-y-2.5">
+          <button onclick="requestSystemNotificationPermission()" class="w-full py-3 px-4 rounded-2xl bg-surface-900 hover:bg-surface-800 border border-white/10 text-xs font-bold text-white flex items-center justify-between transition">
+            <span>🔔 Enable Android / Browser Push Permissions</span>
+            <span id="notifPermStatus" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 text-[11px]">Check</span>
+          </button>
+
+          <button onclick="triggerAggressivePushTest()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-red-600 to-ember-500 text-white text-xs font-extrabold shadow-lg shadow-red-600/25 active:scale-95 transition">
+            🚨 Trigger Aggressive Duolingo/Matiks Alert Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Cards of Notification Styles -->
+      <div class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 px-1">Notification Escalation Preview</h3>
+
+        <div class="rounded-3xl bg-[#20232a] border border-white/10 p-4 flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-lime-500/20 border border-lime-400/40 flex items-center justify-center text-xl shrink-0">🦉</div>
+          <div>
+            <div class="text-xs font-bold text-white">👀👀👀👀👀👀👀👀 • NeckForge • 12m</div>
+            <div class="text-xs text-gray-300 mt-0.5">Do your chin tucks before your neck turns into a question mark.</div>
+            <div class="text-xs font-semibold text-amber-400 mt-2">Remind me later (Spoiler: I won't stop)</div>
+          </div>
+        </div>
+
+        <div class="rounded-3xl bg-[#20232a] border border-white/10 p-4 flex items-start gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-xl shrink-0">😭</div>
+          <div class="flex-1">
+            <div class="text-xs text-gray-400">NeckForge • 17m</div>
+            <div class="text-sm font-bold text-white mt-0.5">hey champ!</div>
+            <div class="text-xs text-gray-300">it'd be a bummer to lose your streak tonight, just sayin</div>
+            <div class="font-mono text-2xl font-extrabold text-gray-100 mt-2 tracking-tight" id="previewCardTimer">02:24:19</div>
+            <div class="text-xs font-semibold text-gray-300 mt-1">save my stre...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Install on Android Instructions -->
+      <div class="rounded-3xl bg-surface-850 border border-ember-500/30 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-ember-400 font-bold text-sm">
+            <span>📲</span>
+            <span>Install as an Android App (No APK Needed)</span>
+          </div>
+          <button onclick="openInstallModal()" class="px-3 py-1.5 rounded-xl bg-ember-500 text-white text-xs font-extrabold active:scale-95 transition">
+            Install Guide
+          </button>
+        </div>
+        <p class="text-xs text-gray-300 leading-relaxed">
+          1. Open this page in <strong>Google Chrome</strong> on your Android phone.<br/>
+          2. Tap the <strong>⋮ (Three Dots)</strong> menu in the top-right corner.<br/>
+          3. Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.<br/>
+          4. NeckForge will appear on your home screen like a native app!
+        </p>
+      </div>
+    </main>
+
+    <!-- Bottom Android Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 flex justify-center bg-surface-900/95 backdrop-blur-lg border-t border-white/10">
+      <div class="w-full max-w-md grid grid-cols-3 py-2 px-3">
+        <button onclick="switchTab('today')" id="nav-today" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-ember-400 bg-ember-500/10 transition">
+          <span class="text-lg leading-none">🔥</span>
+          <span class="text-[11px] font-bold mt-1">Today</span>
+        </button>
+        <button onclick="switchTab('exercises')" id="nav-exercises" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-400 hover:text-gray-200 transition">
+          <span class="text-lg leading-none">🩺</span>
+          <span class="text-[11px] font-bold mt-1">Exercises</span>
+        </button>
+        <button onclick="switchTab('reminders')" id="nav-reminders" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-400 hover:text-gray-200 transition">
+          <span class="text-lg leading-none">🔔</span>
+          <span class="text-[11px] font-bold mt-1">Nag Alerts</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FULL-SCREEN GUIDED WORKOUT PLAYER OVERLAY                 -->
+  <!-- ========================================================= -->
+  <div id="workoutOverlay" class="hidden fixed inset-0 z-50 bg-surface-950 flex flex-col items-center justify-between p-5">
+    <div class="w-full max-w-md flex-1 flex flex-col justify-between">
+
+      <!-- Top Progress & Exit -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="confirmExitWorkout()" class="px-3 py-1.5 rounded-xl bg-surface-850 border border-white/10 text-xs font-bold text-gray-300 hover:text-white">
+            ✕ Quit
+          </button>
+          <span id="playerStepCounter" class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Exercise 1 of 6</span>
+          <button onclick="toggleAudio()" class="px-3 py-1.5 rounded-xl bg-surface-850 border border-white/10 text-xs font-bold text-gray-300">
+            <span id="playerSoundIcon">🔊</span>
+          </button>
+        </div>
+
+        <!-- Segmented Progress Bar -->
+        <div id="playerProgressBars" class="flex gap-1.5 w-full h-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Center Active Exercise / Rest Display -->
+      <div class="my-auto py-4 flex flex-col items-center text-center">
+
+        <!-- Phase Pill (HOLD / STRETCH / REST GAP / PUSH-UPS) -->
+        <div id="playerPhaseBadge" class="px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-ember-500/20 text-ember-400 border border-ember-500/40 mb-3">
+          ISOMETRIC HOLD
+        </div>
+
+        <!-- Anatomical Posture & Form Diagram Box -->
+        <div id="playerVisualBox" class="w-40 h-32 rounded-3xl bg-surface-850 border border-white/10 flex items-center justify-center p-2 mb-3 shadow-xl overflow-hidden">
+          <!-- Custom SVG Diagram injected by JS -->
+        </div>
+
+        <!-- Exercise Title -->
+        <h2 id="playerExerciseName" class="text-xl font-black text-white tracking-tight leading-snug">Chin Tucks</h2>
+
+        <!-- Rep / Set Sub-indicator -->
+        <p id="playerSetIndicator" class="text-xs font-bold text-amber-400 mt-1">Rep 1 of 8</p>
+
+        <!-- Circular Countdown Ring OR Manual Tap Rep Counter -->
+        <div class="relative w-44 h-44 my-3.5 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" stroke="#1f2430" stroke-width="8" fill="none" />
+            <circle id="timerRingCircle" cx="60" cy="60" r="52" stroke="#ff6b1a" stroke-width="8" stroke-linecap="round" fill="none"
+              stroke-dasharray="326.72" stroke-dashoffset="0" class="transition-all duration-200" />
+          </svg>
+
+          <!-- Center Readout -->
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="playerMainValue" class="font-mono text-4xl font-black text-white tracking-tighter">05</span>
+            <span id="playerMainUnit" class="text-[11px] font-bold uppercase tracking-widest text-gray-400 mt-1">SECONDS</span>
+          </div>
+        </div>
+
+        <!-- Manual Tap Button for Rep-based Exercises (e.g. Push-Ups) -->
+        <button id="tapRepButton" onclick="handleManualRepTap()" class="hidden w-full max-w-xs py-4 px-6 rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-500 text-surface-950 font-black text-base shadow-lg shadow-emerald-500/30 active:scale-95 transition mb-3">
+          👊 TAP WHEN REP DONE (+1)
+        </button>
+
+        <!-- Physiotherapy Form Cue Card -->
+        <div class="w-full rounded-2xl bg-surface-900 border border-white/10 p-3.5 text-left space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-ember-400">Physio Form & Setup Cue</div>
+            <div id="playerBandBadge" class="hidden"></div>
+          </div>
+          <p id="playerFormCue" class="text-xs text-gray-300 leading-relaxed">
+            Gently draw your head straight back as if making a double chin. Keep eyes level—do not tilt head up or down.
+          </p>
+        </div>
+      </div>
+
+      <!-- Bottom Player Controls -->
+      <div class="grid grid-cols-3 gap-3 pt-2">
+        <button onclick="prevStep()" class="py-3.5 rounded-2xl bg-surface-850 border border-white/10 text-xs font-bold text-gray-300 active:scale-95 transition">
+          ⏮ Prev
+        </button>
+        <button id="pauseResumeBtn" onclick="togglePauseWorkout()" class="py-3.5 rounded-2xl bg-white text-surface-950 text-sm font-black active:scale-95 transition">
+          ⏸ Pause
+        </button>
+        <button onclick="skipStep()" class="py-3.5 rounded-2xl bg-surface-850 border border-white/10 text-xs font-bold text-gray-300 active:scale-95 transition">
+          Skip ⏭
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FULL-SCREEN FIRE STREAK CELEBRATION OVERLAY                -->
+  <!-- ========================================================= -->
+  <div id="fireCelebrationOverlay" class="hidden fixed inset-0 z-50 bg-surface-950 flex flex-col items-center justify-between p-6 overflow-hidden">
+    <!-- Particle Canvas for Rising Embers -->
+    <canvas id="emberCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+    <!-- Radial Blaze Backdrop -->
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,107,26,0.32)_0%,rgba(11,13,16,0.96)_72%)] pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md flex-1 flex flex-col items-center justify-center text-center">
+      <div class="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-widest mb-6">
+        Daily Routine Crushed!
+      </div>
+
+      <!-- Giant Animated Fire Emblem -->
+      <div class="relative w-44 h-44 flex items-center justify-center mb-4">
+        <div class="absolute inset-0 rounded-full bg-ember-500/40 blur-3xl animate-glow"></div>
+        <svg class="w-40 h-40 animate-flame" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="celebFlameOuter" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF099"/>
+              <stop offset="40%" stop-color="#FF8800"/>
+              <stop offset="85%" stop-color="#FF3D00"/>
+              <stop offset="100%" stop-color="#B71C1C"/>
+            </linearGradient>
+            <linearGradient id="celebFlameCore" x1="32" y1="20" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="55%" stop-color="#FFE066"/>
+              <stop offset="100%" stop-color="#FF7B00"/>
+            </linearGradient>
+          </defs>
+          <path d="M34.5 2C34.5 2 39.5 12.5 31.5 21.5C27.5 26 21.5 28.5 21.5 35.5C21.5 40.5 25.5 44.5 30.5 44.5C35.5 44.5 39.5 40.5 39.5 35.5C39.5 32.8 38.5 30.5 37.2 28.6C45.2 32 51.5 39.5 51.5 48.5C51.5 58 43.2 63 32 63C20.8 63 12.5 56 12.5 46C12.5 34.5 22.2 26.2 28 17.5C32.2 11.2 34.5 2 34.5 2Z" fill="url(#celebFlameOuter)"/>
+          <path d="M32 23C32 23 37.5 30.5 37.5 38.5C37.5 44.5 34.5 49.5 31.8 49.5C29.1 49.5 26 45 26 39.8C26 34 32 23 32 23Z" fill="url(#celebFlameCore)"/>
+        </svg>
+      </div>
+
+      <!-- Huge Streak Counter -->
+      <div id="celebrationStreakNumber" class="text-7xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-200 to-ember-500 tracking-tighter leading-none">
+        1
+      </div>
+      <div class="text-xl font-black uppercase tracking-widest text-amber-400 mt-2">
+        Day Streak Ignited!
+      </div>
+      <p class="text-sm text-gray-300 max-w-xs mt-3 leading-relaxed">
+        Your cervical spine is decompressed, your posture is stronger, and the nagging owl is satisfied until tomorrow.
+      </p>
+    </div>
+
+    <button onclick="closeFireCelebration()" class="relative z-10 w-full max-w-md py-4 rounded-3xl bg-gradient-to-r from-ember-600 to-amber-500 text-white font-black text-base shadow-xl shadow-ember-600/40 active:scale-95 transition">
+      LOCK IN STREAK 🔥
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ADD CUSTOM EXERCISE MODAL                                 -->
+  <!-- ========================================================= -->
+  <div id="addExerciseModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-surface-900 border border-white/10 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Add Custom Exercise</h3>
+        <button onclick="closeAddExerciseModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-gray-400 block mb-1">Exercise Name</label>
+          <input id="customName" type="text" placeholder="e.g., Wall Plank or Neck Rotation" class="w-full px-3.5 py-2.5 rounded-xl bg-surface-850 border border-white/10 text-sm text-white focus:outline-none focus:border-ember-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-gray-400 block mb-1">Type</label>
+            <select id="customType" onchange="updateCustomFormLabels()" class="w-full px-3 py-2.5 rounded-xl bg-surface-850 border border-white/10 text-sm text-white focus:outline-none">
+              <option value="hold">⏱ Hold (Seconds x Reps)</option>
+              <option value="stretch">🧘 Stretch (Left & Right)</option>
+              <option value="reps">💪 Rep-Based (Pulls / Push-Ups)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-gray-400 block mb-1">Category</label>
+            <select id="customCategory" class="w-full px-3 py-2.5 rounded-xl bg-surface-850 border border-white/10 text-sm text-white focus:outline-none">
+              <option value="Physio Neck">🩺 Physio Neck</option>
+              <option value="TheraBand Neck">🎗️ TheraBand Neck</option>
+              <option value="TheraBand Back">🎗️ TheraBand Back</option>
+              <option value="Upper Back">🦴 Upper Back</option>
+              <option value="Strength">💪 Strength</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-gray-400 block mb-1">Equipment</label>
+            <select id="customEquipment" onchange="toggleCustomBandRow()" class="w-full px-3 py-2.5 rounded-xl bg-surface-850 border border-white/10 text-sm text-white focus:outline-none">
+              <option value="none">🙌 No Equipment</option>
+              <option value="theraband">🎗️ TheraBand</option>
+            </select>
+          </div>
+          <div id="customBandLevelWrapper" class="hidden">
+            <label class="text-xs font-bold text-gray-400 block mb-1">Band Resistance</label>
+            <select id="customBandLevel" class="w-full px-3 py-2.5 rounded-xl bg-surface-850 border border-white/10 text-sm text-white focus:outline-none">
+              <option value="yellow">🟡 Yellow (Light)</option>
+              <option value="red">🔴 Red (Medium)</option>
+              <option value="green">🟢 Green (Heavy)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-gray-400 block mb-1">Posture Illustration Style</label>
+          <select id="customDiagramKey" class="w-full px-3 py-2.5 rounded-xl bg-surface-850 border border-white/10 text-sm text-white focus:outline-none">
+            <option value="chin-tucks">🐢 Cervical Chin Tuck (Side Profile)</option>
+            <option value="upper-trap-stretch">🧘‍♂️ Lateral Neck Tilt Stretch</option>
+            <option value="levator-scapulae">📐 Diagonal Neck Nod Stretch</option>
+            <option value="isometric-neck-press">🛡️ Isometric Hand Resistance</option>
+            <option value="tb-cervical-extension">🎗️ TheraBand Back-of-Head Hold</option>
+            <option value="tb-lateral-flexion">↔️ TheraBand Side-of-Head Hold</option>
+            <option value="tb-scapular-rows">🚣 TheraBand Scapular Rows</option>
+            <option value="tb-band-pull-aparts">🦅 TheraBand Pull-Aparts</option>
+            <option value="scapular-retractions">🧱 Wall Angels / Shoulder Squeeze</option>
+            <option value="push-ups">💪 Neutral-Neck Push-Ups</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label id="customWorkLabel" class="text-[11px] font-bold text-gray-400 block mb-1">Hold (sec)</label>
+            <input id="customWorkSec" type="number" value="10" min="2" max="120" class="w-full px-3 py-2 rounded-xl bg-surface-850 border border-white/10 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label id="customRepsLabel" class="text-[11px] font-bold text-gray-400 block mb-1">Sets / Reps</label>
+            <input id="customReps" type="number" value="5" min="1" max="50" class="w-full px-3 py-2 rounded-xl bg-surface-850 border border-white/10 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-gray-400 block mb-1">Rest Gap (s)</label>
+            <input id="customRestSec" type="number" value="5" min="2" max="90" class="w-full px-3 py-2 rounded-xl bg-surface-850 border border-white/10 text-sm text-white font-mono" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-gray-400 block mb-1">Physiotherapy Form Cue</label>
+          <textarea id="customCue" rows="2" placeholder="Keep shoulders relaxed and breathe steadily..." class="w-full px-3.5 py-2 rounded-xl bg-surface-850 border border-white/10 text-xs text-white focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <button onclick="saveCustomExercise()" class="w-full py-3.5 rounded-2xl bg-ember-500 text-white font-extrabold text-sm shadow-lg shadow-ember-600/30 active:scale-95 transition">
+        Add to Daily Routine
+      </button>
+    </div>
+  </div>
+
+  <!-- Quit Confirmation Dialog (No browser confirm()) -->
+  <div id="quitModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="w-full max-w-xs rounded-3xl bg-surface-900 border border-white/10 p-5 text-center space-y-4">
+      <div class="text-4xl">🥺</div>
+      <h3 class="text-base font-extrabold text-white">Abandon your neck now?</h3>
+      <p class="text-xs text-gray-400">Your streak stays unprotected until you finish the full routine.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeQuitModal()" class="py-2.5 rounded-xl bg-ember-500 text-white text-xs font-bold">Keep Going</button>
+        <button onclick="exitWorkout()" class="py-2.5 rounded-xl bg-surface-800 text-gray-300 text-xs font-bold">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install on Android PWA Guide Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-surface-900 border border-white/10 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📲</span>
+          <h3 class="text-base font-extrabold text-white">Install NeckForge on Android</h3>
+        </div>
+        <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Because this runs directly in your browser, you don't need an APK file or Google Play Store. You can install it straight onto your Android home screen in 10 seconds:
+      </p>
+
+      <div class="space-y-2.5 text-xs">
+        <div class="rounded-2xl bg-surface-850 border border-white/5 p-3 flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-ember-500/20 text-ember-400 font-black flex items-center justify-center shrink-0">1</span>
+          <div class="text-gray-200">Open this page in <strong>Google Chrome</strong> (or Samsung Internet / Edge) on your phone.</div>
+        </div>
+        <div class="rounded-2xl bg-surface-850 border border-white/5 p-3 flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-ember-500/20 text-ember-400 font-black flex items-center justify-center shrink-0">2</span>
+          <div class="text-gray-200">Tap the <strong>⋮ Three Dots</strong> menu in the top-right corner of the browser.</div>
+        </div>
+        <div class="rounded-2xl bg-surface-850 border border-white/5 p-3 flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-ember-500/20 text-ember-400 font-black flex items-center justify-center shrink-0">3</span>
+          <div class="text-gray-200">Select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong> and confirm.</div>
+        </div>
+      </div>
+
+      <button id="nativeInstallPromptBtn" onclick="triggerNativeInstallPrompt()" class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-surface-950 font-black text-xs shadow-lg">
+        ⚡ Install Now (One-Tap)
+      </button>
+
+      <button onclick="closeInstallModal()" class="w-full py-3 rounded-2xl bg-ember-500 text-white font-extrabold text-xs">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ANATOMICAL POSTURE & FORM SVG ILLUSTRATION GENERATOR
+    // =========================================================================
+    function getBandHexColor(bandLevel) {
+      if (bandLevel === 'red') return '#fb7185';
+      if (bandLevel === 'green') return '#34d399';
+      return '#facc15'; // default yellow
+    }
+
+    function getExerciseDiagramSVG(ex, isLarge = false) {
+      const key = ex.diagramKey || ex.id;
+      const bandColor = getBandHexColor(ex.bandLevel);
+      const sizeClass = isLarge ? 'w-full h-full' : 'w-16 h-14';
+
+      const diagrams = {
+        // 1. Cervical Chin Tucks (Side profile: head gliding straight back)
+        'chin-tucks': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Ghost forward head -->
+            <circle cx="84" cy="36" r="17" stroke="#64748b" stroke-width="1.8" stroke-dasharray="3 3" opacity="0.55"/>
+            <path d="M98 38 L103 42 L97 45" stroke="#64748b" stroke-width="1.6" stroke-dasharray="2 2" opacity="0.55"/>
+            <!-- Retracted upright head & torso -->
+            <path d="M46 98 C46 76 58 68 72 68 C86 68 96 76 96 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="64" y="51" width="12" height="19" rx="5" fill="#334155"/>
+            <circle cx="68" cy="36" r="17" fill="#334155" stroke="#38bdf8" stroke-width="2.4"/>
+            <path d="M83 36 L88 40 L82 43" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Retraction arrow -->
+            <path d="M114 36 L94 36" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M99 31 L93 36 L99 41" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Finger cue on chin -->
+            <path d="M116 45 L93 45" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="700">GLIDE CHIN STRAIGHT BACK</text>
+          </svg>`,
+
+        // 2. TheraBand Isometric Cervical Extension
+        'tb-cervical-extension': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Torso & Neck -->
+            <path d="M36 98 C36 76 48 68 62 68 C76 68 86 76 86 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="54" y="51" width="12" height="19" rx="5" fill="#334155"/>
+            <!-- Head -->
+            <circle cx="60" cy="36" r="17" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+            <path d="M75 36 L80 40 L74 43" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
+            <!-- TheraBand looped around occiput (back of skull) held forward -->
+            <path d="M43 33 C40 36 40 40 44 43 L106 46" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <path d="M43 33 L106 38" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <!-- Hands holding ends -->
+            <circle cx="108" cy="42" r="5" fill="#fbbf24"/>
+            <!-- Backward isometric press arrow -->
+            <path d="M37 37 L21 37" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M26 32 L20 37 L26 42" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="${bandColor}" font-size="8" font-weight="700">PRESS BACK INTO BAND</text>
+          </svg>`,
+
+        // 3. TheraBand Cervical Lateral Flexion Hold
+        'tb-lateral-flexion': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Front-facing torso & shoulders -->
+            <path d="M36 98 C36 77 52 70 70 70 C88 70 104 77 104 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="64" y="52" width="12" height="19" rx="5" fill="#334155"/>
+            <!-- Vertical head -->
+            <circle cx="70" cy="35" r="17" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+            <!-- TheraBand wrapped on temple pulled sideways -->
+            <path d="M53 28 C51 35 51 39 54 42 L22 46" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <path d="M53 28 L22 33" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="20" cy="39" r="5" fill="#fbbf24"/>
+            <!-- Anti-tilt isometric resistance arrows -->
+            <path d="M90 35 L106 35" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M101 30 L107 35 L101 40" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="${bandColor}" font-size="8" font-weight="700">HOLD HEAD VERTICAL</text>
+          </svg>`,
+
+        // 4. TheraBand Chin Tuck with Retraction
+        'tb-chin-tuck-retraction': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <path d="M38 98 C38 77 50 69 64 69 C78 69 88 77 88 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="56" y="51" width="12" height="19" rx="5" fill="#334155"/>
+            <circle cx="61" cy="36" r="17" fill="#334155" stroke="#38bdf8" stroke-width="2.2"/>
+            <!-- Band around base of skull -->
+            <path d="M45 42 L106 47" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <path d="M44 36 L106 40" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="108" cy="43" r="5" fill="#fbbf24"/>
+            <!-- Double chin + back arrow -->
+            <path d="M39 40 L21 40" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M26 35 L20 40 L26 45" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="${bandColor}" font-size="8" font-weight="700">CHIN TUCK + BAND TENSION</text>
+          </svg>`,
+
+        // 5. Upper Trapezius Stretch (Ear tilted toward shoulder)
+        'upper-trap-stretch': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Shoulders (opposite shoulder depressed) -->
+            <path d="M34 98 C34 77 50 70 70 70 C90 70 106 80 106 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <!-- Tilted neck & head -->
+            <g transform="rotate(-22 70 58)">
+              <rect x="64" y="48" width="12" height="18" rx="5" fill="#334155"/>
+              <circle cx="70" cy="32" r="17" fill="#334155" stroke="#2dd4bf" stroke-width="2.4"/>
+            </g>
+            <!-- Gentle hand over top of head -->
+            <path d="M44 54 C40 36 50 18 67 16" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- Downward shoulder anchor arrow -->
+            <path d="M98 66 L98 84" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M94 80 L98 85 L102 80" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="#2dd4bf" font-size="8" font-weight="700">EAR TO SHOULDER • DROP OPPOSITE</text>
+          </svg>`,
+
+        // 6. Levator Scapulae Stretch (45 deg nose toward armpit)
+        'levator-scapulae': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <path d="M34 98 C34 77 50 70 70 70 C90 70 106 77 106 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <!-- Angled head nodding down 45 deg -->
+            <g transform="rotate(-32 70 56)">
+              <rect x="64" y="47" width="12" height="18" rx="5" fill="#334155"/>
+              <circle cx="70" cy="32" r="17" fill="#334155" stroke="#38bdf8" stroke-width="2.4"/>
+            </g>
+            <!-- Diagonal stretch line along back-side of neck -->
+            <path d="M84 42 L94 68" stroke="#ff6b1a" stroke-width="2.6" stroke-dasharray="3 2"/>
+            <!-- Diagonal downward nod arrow -->
+            <path d="M46 42 L35 55" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M34 49 L34 56 L41 55" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="#38bdf8" font-size="8" font-weight="700">TURN 45° & NOD TO ARMPIT</text>
+          </svg>`,
+
+        // 7. Isometric Neck Resistance (Hand on forehead/temple)
+        'isometric-neck-press': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <path d="M40 98 C40 77 52 69 66 69 C80 69 90 77 90 98" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="58" y="51" width="12" height="19" rx="5" fill="#334155"/>
+            <circle cx="64" cy="36" r="17" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+            <!-- Palm pressed on forehead -->
+            <rect x="82" y="22" width="6" height="20" rx="3" fill="#fbbf24"/>
+            <path d="M88 34 L106 46" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Opposing force arrows -->
+            <path d="M68 31 L79 31" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M102 31 L91 31" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">30% PUSH • ZERO HEAD MOTION</text>
+          </svg>`,
+
+        // 8. TheraBand Scapular Rows
+        'tb-scapular-rows': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Anchor post on left -->
+            <rect x="14" y="24" width="6" height="68" rx="3" fill="#475569"/>
+            <!-- Seated/standing torso on right -->
+            <circle cx="96" cy="28" r="11" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+            <path d="M88 42 L104 42 L106 84 L86 84 Z" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <!-- TheraBand stretched from anchor to pulled elbow -->
+            <path d="M20 52 L74 58" stroke="${bandColor}" stroke-width="4" stroke-linecap="round"/>
+            <!-- Arm pulling elbow back -->
+            <path d="M96 46 L112 60 L75 58" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Backward row arrow -->
+            <path d="M96 72 L118 72" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M113 67 L119 72 L113 77" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="${bandColor}" font-size="8" font-weight="700">PULL ELBOWS & SQUEEZE BLADES</text>
+          </svg>`,
+
+        // 9. TheraBand Band Pull-Aparts
+        'tb-band-pull-aparts': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Torso & Head front view -->
+            <circle cx="70" cy="27" r="12" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+            <path d="M48 94 L52 44 L88 44 L92 94" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <!-- Wide outstretched arms -->
+            <path d="M52 48 L20 48" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M88 48 L120 48" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <!-- TheraBand across chest -->
+            <path d="M20 48 L120 48" stroke="${bandColor}" stroke-width="4.2" stroke-linecap="round"/>
+            <circle cx="20" cy="48" r="4.5" fill="#fbbf24"/>
+            <circle cx="120" cy="48" r="4.5" fill="#fbbf24"/>
+            <!-- Outward pull arrows -->
+            <path d="M36 36 L18 36" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M104 36 L122 36" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="${bandColor}" font-size="8" font-weight="700">PULL BAND TO CHEST • NO SHRUG</text>
+          </svg>`,
+
+        // 10. Scapular Wall Angels / Squeezes
+        'scapular-retractions': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <circle cx="70" cy="26" r="12" fill="#334155" stroke="#e2e8f0" stroke-width="2"/>
+            <path d="M50 94 L53 43 L87 43 L90 94" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <!-- Goalpost W-arms -->
+            <path d="M53 48 L34 54 L34 30" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M87 48 L106 54 L106 30" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Inward shoulder blade squeeze arrows -->
+            <path d="M56 58 L66 58" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M84 58 L74 58" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round"/>
+            <text x="70" y="106" text-anchor="middle" fill="#38bdf8" font-size="8" font-weight="700">W-ARMS • PINCH SHOULDER BLADES</text>
+          </svg>`,
+
+        // 11. Push-Ups (Neutral neck alignment line)
+        'push-ups': `
+          <svg class="${sizeClass}" viewBox="0 0 140 110" fill="none">
+            <!-- Floor line -->
+            <line x1="14" y1="86" x2="126" y2="86" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Plank body line -->
+            <circle cx="104" cy="46" r="9" fill="#334155" stroke="#10b981" stroke-width="2.2"/>
+            <path d="M24 78 L94 50" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round"/>
+            <!-- Supporting arm -->
+            <path d="M90 53 L92 85" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+            <!-- Neutral spine alignment dashed guide -->
+            <line x1="22" y1="70" x2="112" y2="35" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <!-- Up/Down motion arrow -->
+            <path d="M62 66 L62 80" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M58 76 L62 81 L66 76" stroke="#ff6b1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="70" y="103" text-anchor="middle" fill="#10b981" font-size="8" font-weight="700">KEEP NECK NEUTRAL IN LINE</text>
+          </svg>`
+      };
+
+      return diagrams[key] || diagrams['chin-tucks'];
+    }
+
+    // =========================================================================
+    // 2. PHYSIOTHERAPY, THERABAND & BODYWEIGHT EXERCISE DATABASE
+    // =========================================================================
+    const BAND_LEVEL_META = {
+      yellow: { label: 'Yellow • Light Band', dot: '🟡', classes: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/35' },
+      red: { label: 'Red • Medium Band', dot: '🔴', classes: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+      green: { label: 'Green • Heavy Band', dot: '🟢', classes: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' }
+    };
+
+    const DEFAULT_EXERCISES = [
+      {
+        id: 'chin-tucks',
+        name: 'Cervical Chin Tucks',
+        category: 'Physio Neck',
+        equipment: 'none',
+        type: 'hold', // hold | stretch | reps
+        icon: '🐢',
+        workSec: 5,
+        reps: 8,
+        restSec: 3,
+        cue: 'Sit tall. Gently glide your chin straight backward (making a double chin) without tilting your head up or down. Feel a gentle lengthening at the base of your skull.'
+      },
+      {
+        id: 'tb-cervical-extension',
+        name: 'TheraBand Isometric Cervical Extension',
+        category: 'TheraBand Neck',
+        equipment: 'theraband',
+        bandLevel: 'yellow',
+        type: 'hold',
+        icon: '🎗️',
+        workSec: 6,
+        reps: 8,
+        restSec: 4,
+        cue: 'Loop the TheraBand behind the back of your head (occiput) and hold both ends forward at eye level. Keep your chin slightly tucked and press your head gently backward into the band tension without letting your head tilt back.'
+      },
+      {
+        id: 'tb-lateral-flexion',
+        name: 'TheraBand Cervical Lateral Flexion Hold',
+        category: 'TheraBand Neck',
+        equipment: 'theraband',
+        bandLevel: 'yellow',
+        type: 'hold',
+        bilateral: true, // Runs Left Side holds + rest gaps, then Right Side holds
+        icon: '↔️',
+        workSec: 5,
+        reps: 6, // 6 reps per side
+        restSec: 4,
+        cue: 'Place the flat TheraBand against the side of your head above your ear and pull gentle outward tension with your opposite hand. Keep your head strictly vertical and resist sideways tilt for the full hold.'
+      },
+      {
+        id: 'tb-chin-tuck-retraction',
+        name: 'TheraBand Chin Tuck with Retraction',
+        category: 'TheraBand Neck',
+        equipment: 'theraband',
+        bandLevel: 'yellow',
+        type: 'hold',
+        icon: '🎯',
+        workSec: 5,
+        reps: 8,
+        restSec: 4,
+        cue: 'Anchor the TheraBand behind the base of your skull while holding both ends forward with elbows bent. Perform a horizontal chin tuck straight back into the band resistance—strengthens deep cervical flexors.'
+      },
+      {
+        id: 'upper-trap-stretch',
+        name: 'Upper Trapezius Stretch',
+        category: 'Physio Neck',
+        equipment: 'none',
+        type: 'stretch', // Automatically runs Left side, gap, Right side
+        icon: '🧘‍♂️',
+        workSec: 20,
+        reps: 2, // Side 1 & Side 2
+        restSec: 5,
+        cue: 'Drop your opposite shoulder down, gently tilt your ear toward your shoulder, and apply light fingertip pressure. Switch sides after the transition gap.'
+      },
+      {
+        id: 'levator-scapulae',
+        name: 'Levator Scapulae Stretch',
+        category: 'Physio Neck',
+        equipment: 'none',
+        type: 'stretch',
+        icon: '📐',
+        workSec: 20,
+        reps: 2,
+        restSec: 5,
+        cue: 'Turn your nose 45° toward your armpit and gently nod downward until you feel a deep stretch along the back-side corner of your neck.'
+      },
+      {
+        id: 'isometric-neck-press',
+        name: 'Isometric Neck Resistance (Hand)',
+        category: 'Physio Neck',
+        equipment: 'none',
+        type: 'hold',
+        icon: '🛡️',
+        workSec: 6,
+        reps: 6,
+        restSec: 4,
+        cue: 'Place your palm against your forehead (or temple). Push your head into your hand at 30% effort while keeping your neck completely still.'
+      },
+      {
+        id: 'tb-scapular-rows',
+        name: 'TheraBand Scapular Rows',
+        category: 'TheraBand Back',
+        equipment: 'theraband',
+        bandLevel: 'red',
+        type: 'reps',
+        icon: '🚣',
+        workSec: 3, // 3s squeeze hold per rep
+        reps: 12,
+        restSec: 3,
+        cue: 'Anchor the band in front at chest height (or loop around seated feet). Pull elbows straight back and squeeze shoulder blades together and down for 3 seconds per rep to unload neck tension.'
+      },
+      {
+        id: 'tb-band-pull-aparts',
+        name: 'TheraBand Band Pull-Aparts',
+        category: 'TheraBand Back',
+        equipment: 'theraband',
+        bandLevel: 'red',
+        type: 'reps',
+        icon: '🦅',
+        workSec: 3, // 3s hold at full expansion
+        reps: 12,
+        restSec: 3,
+        cue: 'Hold the band at shoulder height and width with straight arms and palms facing up or inward. Pull the band apart until it touches your chest, pinching rhomboids and rear delts without shrugging.'
+      },
+      {
+        id: 'scapular-retractions',
+        name: 'Scapular Wall Angels / Squeezes',
+        category: 'Upper Back',
+        equipment: 'none',
+        type: 'reps',
+        icon: '🧱',
+        workSec: 3,
+        reps: 10,
+        restSec: 10,
+        cue: 'Pull shoulder blades back and down together as if squeezing a pencil between them. Counteracts forward-head desk posture.'
+      },
+      {
+        id: 'push-ups',
+        name: 'Push-Ups (Posture & Core)',
+        category: 'Strength',
+        equipment: 'none',
+        type: 'reps',
+        icon: '💪',
+        workSec: 3,
+        reps: 12,
+        restSec: 15,
+        cue: 'Keep your neck neutral in line with your spine (do not drop your chin to the floor). Lower chest with control and press back up.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'neckforge_state_v2';
+
+    function getTodayDateString() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getYesterdayDateString() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    let appState = {
+      streak: 0,
+      lastCompletedDate: null,
+      completedHistory: [], // array of 'YYYY-MM-DD'
+      nagMode: true,
+      nagIntervalSec: 15,
+      soundEnabled: true,
+      routineEquipmentFilter: 'all', // 'all' | 'none' | 'theraband'
+      exercises: JSON.parse(JSON.stringify(DEFAULT_EXERCISES))
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...appState, ...parsed };
+          // Validate streak continuity
+          const today = getTodayDateString();
+          const yesterday = getYesterdayDateString();
+          if (appState.lastCompletedDate && appState.lastCompletedDate !== today && appState.lastCompletedDate !== yesterday) {
+            // Missed a day -> streak reset
+            appState.streak = 0;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load state', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not save state', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO API SYNTHESIZER (Beeps, Chimes, Countdown Ticks)
+    // =========================================================================
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq = 520, duration = 0.14, type = 'sine', volume = 0.18) {
+      if (!appState.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playCueSound(kind) {
+      if (!appState.soundEnabled) return;
+      if (kind === 'tick') playTone(440, 0.08, 'sine', 0.12);
+      if (kind === 'go') {
+        playTone(587.33, 0.12, 'triangle', 0.2);
+        setTimeout(() => playTone(880, 0.22, 'triangle', 0.22), 110);
+      }
+      if (kind === 'rest') {
+        playTone(440, 0.14, 'sine', 0.18);
+        setTimeout(() => playTone(349.23, 0.22, 'sine', 0.16), 130);
+      }
+      if (kind === 'rep') {
+        playTone(720, 0.09, 'triangle', 0.18);
+      }
+      if (kind === 'celebrate') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          setTimeout(() => playTone(f, 0.28, 'triangle', 0.24), idx * 110);
+        });
+      }
+    }
+
+    function toggleAudio() {
+      appState.soundEnabled = !appState.soundEnabled;
+      saveState();
+      updateSoundIcons();
+      if (appState.soundEnabled) playCueSound('go');
+    }
+
+    function updateSoundIcons() {
+      const icon = appState.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundIcon').textContent = icon;
+      document.getElementById('playerSoundIcon').textContent = icon;
+    }
+
+    // =========================================================================
+    // 4. COUNTDOWN TO MIDNIGHT & STREAK URGENCY ENGINE
+    // =========================================================================
+    function getMidnightCountdownText() {
+      const now = new Date();
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      const diffMs = Math.max(0, midnight - now);
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function startLiveClocks() {
+      setInterval(() => {
+        const timeStr = getMidnightCountdownText();
+        const el1 = document.getElementById('midnightCountdown');
+        const el2 = document.getElementById('bannerBigTimer');
+        const el3 = document.getElementById('previewCardTimer');
+        if (el1) el1.textContent = timeStr;
+        if (el2) el2.textContent = timeStr;
+        if (el3) el3.textContent = timeStr;
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 5. DUOLINGO & MATIKS STYLE GUILT-TRIP NOTIFICATION ENGINE
+    // =========================================================================
+    const GUILT_MESSAGES = [
+      {
+        avatar: '👀',
+        avatarBg: 'from-lime-500 to-emerald-600',
+        meta: '👀👀👀👀👀👀👀👀 • NeckForge • now',
+        title: 'Do your NeckForge routine',
+        body: 'Your cervical spine is literally curving like a shrimp right now. 5 minutes. Go.',
+        showBigTimer: false
+      },
+      {
+        avatar: '😭',
+        avatarBg: 'from-indigo-500 to-purple-600',
+        meta: 'NeckForge • 2m ago',
+        title: 'hey champion!',
+        body: "it'd be a bummer to lose your streak tonight, just sayin...",
+        showBigTimer: true
+      },
+      {
+        avatar: '🔥',
+        avatarBg: 'from-orange-500 to-red-600',
+        meta: 'NeckForge Streak Guard • URGENT',
+        title: 'Your streak flame is flickering out!',
+        body: 'Grab your TheraBand or do 5 mins of neck holds right now to keep the fire alive.',
+        showBigTimer: true
+      },
+      {
+        avatar: '🦉',
+        avatarBg: 'from-emerald-500 to-green-700',
+        meta: '👀👀👀👀👀👀👀👀 • Physio Reminder',
+        title: 'These chin tucks are not going to do themselves.',
+        body: 'You scrolled for 20 minutes today. Give your neck 5 minutes.',
+        showBigTimer: false
+      }
+    ];
+
+    let guiltIndex = 0;
+    let nagTimerHandle = null;
+
+    function isTodayCompleted() {
+      return appState.lastCompletedDate === getTodayDateString();
+    }
+
+    function showRandomGuiltBanner() {
+      const msg = GUILT_MESSAGES[guiltIndex % GUILT_MESSAGES.length];
+      guiltIndex++;
+
+      const banner = document.getElementById('pushBanner');
+      const avatar = document.getElementById('bannerAvatar');
+      avatar.className = `w-11 h-11 rounded-2xl bg-gradient-to-br ${msg.avatarBg} flex items-center justify-center shrink-0 shadow-lg text-xl`;
+      avatar.textContent = msg.avatar;
+
+      document.getElementById('bannerAppMeta').textContent = msg.meta;
+      document.getElementById('bannerTitle').textContent = msg.title;
+      document.getElementById('bannerBody').textContent = msg.body;
+
+      const timerRow = document.getElementById('bannerCountdownRow');
+      if (msg.showBigTimer) {
+        timerRow.classList.remove('hidden');
+        document.getElementById('bannerBigTimer').textContent = getMidnightCountdownText();
+      } else {
+        timerRow.classList.add('hidden');
+      }
+
+      banner.classList.remove('hidden', 'notification-slide-in');
+      void banner.offsetWidth; // trigger reflow
+      banner.classList.add('notification-slide-in');
+
+      if (navigator.vibrate) {
+        navigator.vibrate([80, 50, 80]);
+      }
+      playTone(660, 0.1, 'sine', 0.14);
+    }
+
+    function dismissPushBanner() {
+      document.getElementById('pushBanner').classList.add('hidden');
+    }
+
+    function handleBannerAction() {
+      dismissPushBanner();
+      startWorkout();
+    }
+
+    function sendSystemPushNotification(msg) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          const n = new Notification(msg.title, {
+            body: `${msg.body} (${getMidnightCountdownText()} left!)`,
+            tag: 'neckforge-streak-nag',
+            renotify: true
+          });
+          n.onclick = () => {
+            window.focus();
+            startWorkout();
+          };
+        } catch (e) {}
+      }
+    }
+
+    function triggerAggressivePushTest() {
+      const msg = GUILT_MESSAGES[guiltIndex % GUILT_MESSAGES.length];
+      showRandomGuiltBanner();
+      sendSystemPushNotification(msg);
+    }
+
+    function requestSystemNotificationPermission() {
+      if (!('Notification' in window)) {
+        updateNotificationPermBadge('In-App Ready');
+        showRandomGuiltBanner();
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        updateNotificationPermBadge(perm === 'granted' ? 'Active' : 'In-App Only');
+        if (perm === 'granted') {
+          triggerAggressivePushTest();
+        } else {
+          showRandomGuiltBanner();
+        }
+      });
+    }
+
+    function updateNotificationPermBadge(forcedText) {
+      const badge = document.getElementById('notifPermStatus');
+      if (!badge) return;
+      if (forcedText) {
+        badge.textContent = forcedText;
+        return;
+      }
+      if (!('Notification' in window)) {
+        badge.textContent = 'In-App Ready';
+      } else if (Notification.permission === 'granted') {
+        badge.textContent = 'Granted ✓';
+        badge.className = 'px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[11px]';
+      } else {
+        badge.textContent = 'Tap to Enable';
+      }
+    }
+
+    function restartNagScheduler() {
+      if (nagTimerHandle) clearInterval(nagTimerHandle);
+      if (!appState.nagMode) return;
+
+      nagTimerHandle = setInterval(() => {
+        // Only nag if today's exercise is NOT done and user is not currently in the workout player
+        const playerOpen = !document.getElementById('workoutOverlay').classList.contains('hidden');
+        if (!isTodayCompleted() && !playerOpen) {
+          const msg = GUILT_MESSAGES[guiltIndex % GUILT_MESSAGES.length];
+          showRandomGuiltBanner();
+          sendSystemPushNotification(msg);
+        }
+      }, appState.nagIntervalSec * 1000);
+    }
+
+    function toggleNagMode(enabled) {
+      appState.nagMode = enabled;
+      saveState();
+      restartNagScheduler();
+      if (enabled && !isTodayCompleted()) {
+        showRandomGuiltBanner();
+      }
+    }
+
+    function setNagInterval(sec) {
+      appState.nagIntervalSec = sec;
+      saveState();
+      document.querySelectorAll('.nag-freq-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-nag-sec'));
+        if (val === sec) {
+          btn.className = 'nag-freq-btn py-2 rounded-xl text-xs font-bold bg-ember-500 text-white';
+        } else {
+          btn.className = 'nag-freq-btn py-2 rounded-xl text-xs font-bold bg-surface-900 text-gray-300 border border-white/10';
+        }
+      });
+      restartNagScheduler();
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING (Dashboard, Week Dots, Exercise Library)
+    // =========================================================================
+    let currentFilter = 'all';
+    let currentLibraryEquipment = 'all';
+
+    function getActiveRoutineExercises() {
+      const eq = appState.routineEquipmentFilter || 'all';
+      if (eq === 'all') return appState.exercises;
+      return appState.exercises.filter(ex => (ex.equipment || 'none') === eq);
+    }
+
+    function setRoutineEquipmentFilter(eq) {
+      appState.routineEquipmentFilter = eq;
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      const completedToday = isTodayCompleted();
+
+      // Header & Hero Streak Numbers
+      document.getElementById('headerStreakCount').textContent = appState.streak;
+      document.getElementById('mainStreakNumber').textContent = appState.streak;
+
+      // Status Badge (Safe vs At Risk)
+      const badge = document.getElementById('statusBadge');
+      const badgeText = document.getElementById('statusBadgeText');
+      const subtext = document.getElementById('streakSubtext');
+
+      if (completedToday) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-2';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>STREAK SAFE TODAY</span>`;
+        subtext.textContent = 'Awesome job! Your neck is happy and your streak is locked.';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30 mb-2';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span><span>STREAK AT RISK</span>`;
+        subtext.textContent = 'Complete today’s routine before midnight to ignite your streak.';
+      }
+
+      // 7-Day Streak Bar
+      renderWeekGrid();
+
+      // Sync Today Equipment Toggle Buttons
+      const activeEq = appState.routineEquipmentFilter || 'all';
+      document.querySelectorAll('.eq-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-eq-filter') === activeEq) {
+          btn.className = 'eq-filter-btn py-2 rounded-xl text-xs font-extrabold bg-ember-500 text-white shadow-sm transition';
+        } else {
+          btn.className = 'eq-filter-btn py-2 rounded-xl text-xs font-bold text-gray-300 hover:bg-white/5 transition';
+        }
+      });
+
+      const headingMap = {
+        all: "Today's Full Physio & TheraBand Plan",
+        none: "Today's No-Equipment Physio Plan",
+        theraband: "Today's TheraBand Neck & Back Plan"
+      };
+      document.getElementById('todayPlanHeading').textContent = headingMap[activeEq] || headingMap.all;
+
+      // Routine Summary Meta
+      const activeExercises = getActiveRoutineExercises();
+      const totalExercises = activeExercises.length;
+      const estSeconds = activeExercises.reduce((acc, ex) => {
+        const multiplier = ex.bilateral ? 2 : 1;
+        return acc + ((ex.workSec * ex.reps) + (ex.restSec * Math.max(0, ex.reps - 1))) * multiplier;
+      }, 0);
+      const estMins = Math.max(1, Math.round(estSeconds / 60));
+      document.getElementById('routineSummaryMeta').textContent =
+        `${totalExercises} Exercises • ~${estMins} mins • Holds, Stretches & Reps`;
+
+      // Today's Exercise Preview List
+      renderTodayExerciseList();
+
+      // Library List
+      renderLibraryExerciseList();
+
+      // Sync Settings Toggles
+      document.getElementById('nagModeToggle').checked = appState.nagMode;
+      updateSoundIcons();
+      updateNotificationPermBadge();
+    }
+
+    function renderWeekGrid() {
+      const grid = document.getElementById('weekStreakGrid');
+      const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const today = new Date();
+      let html = '';
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const isDone = appState.completedHistory.includes(dateKey);
+        const isToday = i === 0;
+
+        html += `
+          <div class="flex flex-col items-center gap-1 py-1.5 rounded-xl ${isToday ? 'bg-white/5 border border-white/10' : ''}">
+            <span class="text-[10px] font-bold ${isToday ? 'text-amber-400' : 'text-gray-500'}">${dayLabels[d.getDay()]}</span>
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+              isDone
+                ? 'bg-gradient-to-tr from-ember-600 to-amber-400 text-white shadow-sm shadow-ember-500/40'
+                : 'bg-surface-900 text-gray-600 border border-white/5'
+            }">
+              ${isDone ? '🔥' : d.getDate()}
+            </div>
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function formatTypeBadge(ex) {
+      if (ex.type === 'hold') {
+        const sideSuffix = ex.bilateral ? ' × 2 sides' : '';
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/20">⏱ ${ex.workSec}s Hold × ${ex.reps}${sideSuffix}</span>`;
+      }
+      if (ex.type === 'stretch') {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/15 text-sky-400 border border-sky-500/20">🧘 ${ex.workSec}s / side</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">💪 ${ex.reps} Reps (${ex.workSec}s/rep)</span>`;
+    }
+
+    function formatEquipmentBadge(ex) {
+      if (ex.equipment === 'theraband') {
+        const band = BAND_LEVEL_META[ex.bandLevel] || BAND_LEVEL_META.yellow;
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${band.classes}">${band.dot} ${band.label}</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white/5 text-gray-400 border border-white/5">🙌 No Gear</span>`;
+    }
+
+    function renderTodayExerciseList() {
+      const container = document.getElementById('todayExerciseList');
+      const activeExercises = getActiveRoutineExercises();
+      if (!activeExercises.length) {
+        container.innerHTML = `<div class="rounded-2xl bg-surface-850 border border-white/10 p-5 text-center text-xs text-gray-400">No exercises match this equipment filter. Switch filter or add one in the Exercises tab.</div>`;
+        return;
+      }
+      container.innerHTML = activeExercises.map((ex, idx) => `
+        <div class="rounded-2xl bg-surface-850 border ${ex.equipment === 'theraband' ? 'border-purple-500/25' : 'border-white/5'} p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-16 h-14 rounded-2xl ${ex.equipment === 'theraband' ? 'bg-purple-500/10 border-purple-500/25' : 'bg-surface-900 border-white/5'} border flex items-center justify-center shrink-0 overflow-hidden">
+              ${getExerciseDiagramSVG(ex, false)}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold text-gray-500">${String(idx + 1).padStart(2, '0')}</span>
+                <h3 class="text-sm font-bold text-white truncate">${ex.name}</h3>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                ${formatTypeBadge(ex)}
+                ${formatEquipmentBadge(ex)}
+                <span class="text-[11px] text-gray-400">• ${ex.restSec}s gap</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterLibraryEquipment(eq) {
+      currentLibraryEquipment = eq;
+      document.querySelectorAll('.lib-eq-chip').forEach(btn => {
+        const val = btn.getAttribute('data-lib-eq');
+        if (val === eq) {
+          btn.className = 'lib-eq-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-surface-950';
+        } else if (val === 'theraband') {
+          btn.className = 'lib-eq-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-purple-300 border border-purple-500/30';
+        } else {
+          btn.className = 'lib-eq-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-gray-300 border border-white/10';
+        }
+      });
+      renderLibraryExerciseList();
+    }
+
+    function filterExercises(type) {
+      currentFilter = type;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        if (btn.getAttribute('data-filter') === type) {
+          btn.className = 'filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ember-500 text-white';
+        } else {
+          btn.className = 'filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-850 text-gray-300 border border-white/10';
+        }
+      });
+      renderLibraryExerciseList();
+    }
+
+    function renderLibraryExerciseList() {
+      const container = document.getElementById('libraryExerciseList');
+      const filtered = appState.exercises.filter(e => {
+        const matchType = currentFilter === 'all' || e.type === currentFilter;
+        const matchEq = currentLibraryEquipment === 'all' || (e.equipment || 'none') === currentLibraryEquipment;
+        return matchType && matchEq;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="rounded-3xl bg-surface-850 border border-white/10 p-6 text-center text-xs text-gray-400">No exercises match the selected filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ex => `
+        <div class="rounded-3xl bg-surface-850 border ${ex.equipment === 'theraband' ? 'border-purple-500/30' : 'border-white/10'} p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-20 h-16 rounded-2xl ${ex.equipment === 'theraband' ? 'bg-purple-500/15 border border-purple-500/25' : 'bg-surface-900 border border-white/5'} flex items-center justify-center shrink-0 overflow-hidden">
+                ${getExerciseDiagramSVG(ex, false)}
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider ${ex.equipment === 'theraband' ? 'text-purple-300' : 'text-ember-400'}">${ex.category}</span>
+                <h3 class="text-sm font-extrabold text-white">${ex.name}</h3>
+              </div>
+            </div>
+            ${appState.exercises.length > 1 ? `
+              <button onclick="deleteExercise('${ex.id}')" class="p-2 rounded-xl bg-red-500/10 text-red-400 text-xs hover:bg-red-500/20" title="Remove">
+                🗑️
+              </button>
+            ` : ''}
+          </div>
+          <p class="text-xs text-gray-300 leading-relaxed">${ex.cue}</p>
+          <div class="flex items-center gap-2 pt-1 flex-wrap">
+            ${formatTypeBadge(ex)}
+            ${formatEquipmentBadge(ex)}
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/5 text-gray-300">Rest Gap: ${ex.restSec}s</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteExercise(id) {
+      appState.exercises = appState.exercises.filter(e => e.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function resetDefaultExercises() {
+      appState.exercises = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+      saveState();
+      renderAll();
+    }
+
+    // Custom Exercise Modal
+    function openAddExerciseModal() {
+      document.getElementById('addExerciseModal').classList.remove('hidden');
+    }
+    function closeAddExerciseModal() {
+      document.getElementById('addExerciseModal').classList.add('hidden');
+    }
+    function updateCustomFormLabels() {
+      const type = document.getElementById('customType').value;
+      const workLabel = document.getElementById('customWorkLabel');
+      const repsLabel = document.getElementById('customRepsLabel');
+      if (type === 'hold') {
+        workLabel.textContent = 'Hold (sec)';
+        repsLabel.textContent = 'Reps';
+      } else if (type === 'stretch') {
+        workLabel.textContent = 'Stretch (sec)';
+        repsLabel.textContent = 'Sides (2)';
+      } else {
+        workLabel.textContent = 'Sec / Rep';
+        repsLabel.textContent = 'Total Reps';
+      }
+    }
+    function toggleCustomBandRow() {
+      const eq = document.getElementById('customEquipment').value;
+      const wrapper = document.getElementById('customBandLevelWrapper');
+      if (eq === 'theraband') {
+        wrapper.classList.remove('hidden');
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    }
+    function saveCustomExercise() {
+      const name = document.getElementById('customName').value.trim();
+      if (!name) return;
+      const type = document.getElementById('customType').value;
+      const category = document.getElementById('customCategory').value;
+      const equipment = document.getElementById('customEquipment').value;
+      const bandLevel = document.getElementById('customBandLevel').value;
+      const diagramKey = document.getElementById('customDiagramKey').value;
+      const workSec = Math.max(2, Number(document.getElementById('customWorkSec').value) || 10);
+      const reps = Math.max(1, Number(document.getElementById('customReps').value) || 5);
+      const restSec = Math.max(2, Number(document.getElementById('customRestSec').value) || 5);
+      const cue = document.getElementById('customCue').value.trim() || 'Perform slowly with controlled breathing and neutral neck posture.';
+
+      const iconMap = { hold: '⏱', stretch: '🧘', reps: '💪' };
+
+      appState.exercises.push({
+        id: 'custom-' + Date.now(),
+        name,
+        category,
+        equipment,
+        bandLevel: equipment === 'theraband' ? bandLevel : undefined,
+        diagramKey,
+        type,
+        icon: equipment === 'theraband' ? '🎗️' : (iconMap[type] || '🩺'),
+        workSec,
+        reps,
+        restSec,
+        cue
+      });
+      saveState();
+      closeAddExerciseModal();
+      document.getElementById('customName').value = '';
+      document.getElementById('customCue').value = '';
+      renderAll();
+    }
+
+    // =========================================================================
+    // 7. GUIDED INTERACTIVE WORKOUT PLAYER (Holds, Stretches, Gaps, TheraBand & Push-Ups)
+    // =========================================================================
+    let workoutTimeline = [];
+    let activeWorkoutExercises = [];
+    let currentStepIdx = 0;
+    let stepRemainingSec = 0;
+    let stepTotalSec = 1;
+    let manualRepsCompleted = 0;
+    let isPaused = false;
+    let playerTicker = null;
+
+    function buildWorkoutTimeline() {
+      const steps = [];
+      activeWorkoutExercises = getActiveRoutineExercises();
+      activeWorkoutExercises.forEach((ex, exIdx) => {
+        if (ex.type === 'hold' && ex.bilateral) {
+          // Bilateral hold exercise (e.g., TheraBand Cervical Lateral Flexion Left & Right)
+          const sides = ['Left Side', 'Right Side'];
+          sides.forEach((sideLabel, sIdx) => {
+            for (let r = 1; r <= ex.reps; r++) {
+              steps.push({
+                exIdx,
+                ex,
+                mode: 'work',
+                badge: `ISOMETRIC HOLD • ${sideLabel.toUpperCase()}`,
+                subtitle: `${sideLabel} • Hold ${r} of ${ex.reps}`,
+                durationSec: ex.workSec,
+                isRepTap: false
+              });
+              if (r < ex.reps) {
+                steps.push({
+                  exIdx,
+                  ex,
+                  mode: 'rest',
+                  badge: 'RELAX & RESET GAP',
+                  subtitle: `${sideLabel} • Next: Hold ${r + 1} of ${ex.reps}`,
+                  durationSec: ex.restSec,
+                  isRepTap: false
+                });
+              }
+            }
+            if (sIdx === 0) {
+              steps.push({
+                exIdx,
+                ex,
+                mode: 'switch',
+                badge: 'SIDE SWITCH GAP',
+                subtitle: 'Move TheraBand to Right Side of Head',
+                durationSec: Math.max(5, ex.restSec),
+                isRepTap: false
+              });
+            }
+          });
+        } else if (ex.type === 'hold') {
+          for (let r = 1; r <= ex.reps; r++) {
+            steps.push({
+              exIdx,
+              ex,
+              mode: 'work',
+              badge: ex.equipment === 'theraband' ? 'THERABAND HOLD' : 'ISOMETRIC HOLD',
+              subtitle: `Hold ${r} of ${ex.reps}`,
+              durationSec: ex.workSec,
+              isRepTap: false
+            });
+            if (r < ex.reps) {
+              steps.push({
+                exIdx,
+                ex,
+                mode: 'rest',
+                badge: 'RELAX & RESET GAP',
+                subtitle: `Next: Hold ${r + 1} of ${ex.reps}`,
+                durationSec: ex.restSec,
+                isRepTap: false
+              });
+            }
+          }
+        } else if (ex.type === 'stretch') {
+          const sideNames = ['Left Side Stretch', 'Right Side Stretch'];
+          for (let s = 0; s < ex.reps; s++) {
+            steps.push({
+              exIdx,
+              ex,
+              mode: 'work',
+              badge: 'DEEP STRETCH',
+              subtitle: sideNames[s] || `Side ${s + 1} of ${ex.reps}`,
+              durationSec: ex.workSec,
+              isRepTap: false
+            });
+            if (s < ex.reps - 1) {
+              steps.push({
+                exIdx,
+                ex,
+                mode: 'switch',
+                badge: 'SWITCH SIDES GAP',
+                subtitle: `Prepare for ${sideNames[s + 1] || 'Next Side'}`,
+                durationSec: ex.restSec,
+                isRepTap: false
+              });
+            }
+          }
+        } else {
+          // Rep-based (e.g., TheraBand Rows, Pull-Aparts, Wall Angels, or Push-Ups)
+          steps.push({
+            exIdx,
+            ex,
+            mode: 'reps',
+            badge: ex.equipment === 'theraband' ? 'THERABAND PULL SET' : 'ACTIVE REPS SET',
+            subtitle: `Target: ${ex.reps} Reps (${ex.workSec}s pace or Tap)`,
+            durationSec: ex.workSec * ex.reps,
+            targetReps: ex.reps,
+            secPerRep: ex.workSec,
+            isRepTap: true
+          });
+        }
+
+        // Transition rest gap between exercises
+        if (exIdx < activeWorkoutExercises.length - 1) {
+          const nextEx = activeWorkoutExercises[exIdx + 1];
+          steps.push({
+            exIdx,
+            ex: nextEx,
+            mode: 'rest',
+            badge: 'REST GAP • UP NEXT',
+            subtitle: `Next: ${nextEx.name}`,
+            durationSec: Math.max(5, ex.restSec),
+            isRepTap: false
+          });
+        }
+      });
+      return steps;
+    }
+
+    function startWorkout() {
+      ensureAudioContext();
+      dismissPushBanner();
+      workoutTimeline = buildWorkoutTimeline();
+      if (!workoutTimeline.length) return;
+
+      currentStepIdx = 0;
+      isPaused = false;
+      document.getElementById('pauseResumeBtn').textContent = '⏸ Pause';
+      document.getElementById('workoutOverlay').classList.remove('hidden');
+
+      loadStep(0);
+      startPlayerTicker();
+    }
+
+    function loadStep(idx) {
+      if (idx >= workoutTimeline.length) {
+        completeEntireWorkout();
+        return;
+      }
+      currentStepIdx = idx;
+      const step = workoutTimeline[idx];
+      stepTotalSec = Math.max(1, step.durationSec);
+      stepRemainingSec = stepTotalSec;
+      manualRepsCompleted = 0;
+
+      // Render top segmented progress bars
+      const barsContainer = document.getElementById('playerProgressBars');
+      barsContainer.innerHTML = activeWorkoutExercises.map((_, i) => {
+        let color = 'bg-surface-800';
+        if (i < step.exIdx) color = 'bg-ember-500';
+        else if (i === step.exIdx) color = 'bg-amber-400';
+        return `<div class="flex-1 h-full rounded-full ${color} transition-colors"></div>`;
+      }).join('');
+
+      document.getElementById('playerStepCounter').textContent =
+        `Exercise ${step.exIdx + 1} of ${activeWorkoutExercises.length}`;
+
+      const badge = document.getElementById('playerPhaseBadge');
+      const tapBtn = document.getElementById('tapRepButton');
+      const ring = document.getElementById('timerRingCircle');
+      const bandBadgeEl = document.getElementById('playerBandBadge');
+
+      if (step.ex.equipment === 'theraband') {
+        const band = BAND_LEVEL_META[step.ex.bandLevel] || BAND_LEVEL_META.yellow;
+        bandBadgeEl.className = `px-2 py-0.5 rounded-md text-[10px] font-bold border ${band.classes}`;
+        bandBadgeEl.textContent = `${band.dot} ${band.label}`;
+      } else {
+        bandBadgeEl.className = 'hidden';
+      }
+
+      if (step.mode === 'rest') {
+        badge.className = 'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-sky-500/20 text-sky-400 border border-sky-500/40 mb-3';
+        ring.setAttribute('stroke', '#38bdf8');
+        tapBtn.classList.add('hidden');
+        playCueSound('rest');
+      } else if (step.mode === 'switch') {
+        badge.className = 'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-purple-500/20 text-purple-300 border border-purple-500/40 mb-3';
+        ring.setAttribute('stroke', '#c084fc');
+        tapBtn.classList.add('hidden');
+        playCueSound('rest');
+      } else if (step.mode === 'reps') {
+        badge.className = 'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 mb-3';
+        ring.setAttribute('stroke', '#10b981');
+        tapBtn.classList.remove('hidden');
+        playCueSound('go');
+      } else if (step.ex.type === 'stretch') {
+        badge.className = 'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-teal-500/20 text-teal-300 border border-teal-500/40 mb-3';
+        ring.setAttribute('stroke', '#2dd4bf');
+        tapBtn.classList.add('hidden');
+        playCueSound('go');
+      } else {
+        badge.className = 'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-ember-500/20 text-ember-400 border border-ember-500/40 mb-3';
+        ring.setAttribute('stroke', '#ff6b1a');
+        tapBtn.classList.add('hidden');
+        playCueSound('go');
+      }
+
+      badge.textContent = step.badge;
+      const visualBox = document.getElementById('playerVisualBox');
+      if (step.mode === 'rest') {
+        visualBox.innerHTML = `<div class="text-center"><div class="text-4xl mb-1">😮‍💨</div><div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Relax Shoulders & Breathe</div></div>`;
+      } else if (step.mode === 'switch') {
+        visualBox.innerHTML = `<div class="text-center"><div class="text-4xl mb-1">🔄</div><div class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Switch to Opposite Side</div></div>`;
+      } else {
+        visualBox.innerHTML = getExerciseDiagramSVG(step.ex, true);
+      }
+      document.getElementById('playerExerciseName').textContent = step.ex.name;
+      document.getElementById('playerSetIndicator').textContent = step.subtitle;
+      document.getElementById('playerFormCue').textContent = step.ex.cue;
+
+      updatePlayerDialUI();
+    }
+
+    function updatePlayerDialUI() {
+      const step = workoutTimeline[currentStepIdx];
+      if (!step) return;
+
+      const circumference = 326.72;
+      const ring = document.getElementById('timerRingCircle');
+      const mainVal = document.getElementById('playerMainValue');
+      const mainUnit = document.getElementById('playerMainUnit');
+
+      if (step.isRepTap) {
+        // Auto-paced reps progress combined with manual taps
+        const elapsed = stepTotalSec - stepRemainingSec;
+        const autoReps = Math.floor(elapsed / step.secPerRep);
+        const currentReps = Math.min(step.targetReps, Math.max(manualRepsCompleted, autoReps));
+        mainVal.textContent = `${currentReps}/${step.targetReps}`;
+        mainUnit.textContent = 'REPS COMPLETED';
+
+        const fraction = currentReps / step.targetReps;
+        ring.style.strokeDashoffset = circumference * (1 - fraction);
+      } else {
+        mainVal.textContent = String(Math.ceil(stepRemainingSec)).padStart(2, '0');
+        mainUnit.textContent = (step.mode === 'rest' || step.mode === 'switch') ? 'REST SECONDS' : 'HOLD SECONDS';
+
+        const fraction = stepRemainingSec / stepTotalSec;
+        ring.style.strokeDashoffset = circumference * (1 - fraction);
+      }
+    }
+
+    function handleManualRepTap() {
+      const step = workoutTimeline[currentStepIdx];
+      if (!step || !step.isRepTap) return;
+      const elapsed = stepTotalSec - stepRemainingSec;
+      const autoReps = Math.floor(elapsed / step.secPerRep);
+      manualRepsCompleted = Math.max(manualRepsCompleted, autoReps) + 1;
+      playCueSound('rep');
+      if (navigator.vibrate) navigator.vibrate(40);
+
+      if (manualRepsCompleted >= step.targetReps) {
+        loadStep(currentStepIdx + 1);
+      } else {
+        updatePlayerDialUI();
+      }
+    }
+
+    function startPlayerTicker() {
+      if (playerTicker) clearInterval(playerTicker);
+      playerTicker = setInterval(() => {
+        if (isPaused) return;
+        const step = workoutTimeline[currentStepIdx];
+        if (!step) return;
+
+        stepRemainingSec -= 0.25;
+
+        // Play 3-2-1 countdown ticks
+        if (!step.isRepTap && stepRemainingSec > 0 && stepRemainingSec <= 3 && Math.abs(stepRemainingSec - Math.round(stepRemainingSec)) < 0.05) {
+          playCueSound('tick');
+        }
+
+        if (stepRemainingSec <= 0) {
+          loadStep(currentStepIdx + 1);
+        } else {
+          updatePlayerDialUI();
+        }
+      }, 250);
+    }
+
+    function togglePauseWorkout() {
+      isPaused = !isPaused;
+      document.getElementById('pauseResumeBtn').textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+    }
+
+    function skipStep() {
+      loadStep(currentStepIdx + 1);
+    }
+
+    function prevStep() {
+      loadStep(Math.max(0, currentStepIdx - 1));
+    }
+
+    function confirmExitWorkout() {
+      isPaused = true;
+      document.getElementById('quitModal').classList.remove('hidden');
+    }
+
+    function closeQuitModal() {
+      document.getElementById('quitModal').classList.add('hidden');
+      isPaused = false;
+      document.getElementById('pauseResumeBtn').textContent = '⏸ Pause';
+    }
+
+    function exitWorkout() {
+      document.getElementById('quitModal').classList.add('hidden');
+      if (playerTicker) clearInterval(playerTicker);
+      document.getElementById('workoutOverlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. NAVIGATION TABS & ANDROID INSTALL PROMPT
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('nativeInstallPromptBtn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    function openInstallModal() {
+      document.getElementById('installModal').classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('installModal').classList.add('hidden');
+    }
+
+    function triggerNativeInstallPrompt() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(() => {
+        deferredInstallPrompt = null;
+        const btn = document.getElementById('nativeInstallPromptBtn');
+        if (btn) btn.classList.add('hidden');
+        closeInstallModal();
+      });
+    }
+
+    function switchTab(tabName) {
+      ['today', 'exercises', 'reminders'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          navBtn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-ember-400 bg-ember-500/10 transition';
+        } else {
+          panel.classList.add('hidden');
+          navBtn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-400 hover:text-gray-200 transition';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      renderAll();
+      startLiveClocks();
+      setNagInterval(appState.nagIntervalSec);
+
+      // If today's workout is NOT done, show an immediate Duolingo/Matiks push alert after 1.5s
+      if (!isTodayCompleted() && appState.nagMode) {
+        setTimeout(() => {
+          showRandomGuiltBanner();
+        }, 1500);
+      }
+    };
+  </script>
+</body>
+</html>
